@@ -2,6 +2,19 @@
 # 跨场合都能用的表达和领域术语。判定不出场景绑定的一律进这里。
 # 字段见 _data/vocab_meta.yml 顶部注释。新词加在最上面（按 added 倒序）。
 
+- term: the freeze has been lifted
+  pos: v.
+  kind: phrase
+  meaning: 把压在上面的东西「抬起来拿走」——本来有一道禁令、限制、冻结压着，现在被掀掉了，大家可以照常做事了（解除、取消）。
+  examples:
+  - en: The code freeze has been lifted, so you can merge your PRs again.
+    zh: 代码冻结已经解除了，你们又可以合 PR 了。
+  note: |-
+    为什么不用 removed / ended：lift 专门配「上面压下来的限制」—— freeze、ban、restriction、cap、embargo，自带「之前是谁施加的、现在放开了」的意味；removed 偏中性、偏物理，ended 配活动或时间段。
+    公司里常见：the code freeze / hiring freeze is lifted、lift the rate limit、lift the restriction on sth。多用被动 be lifted，因为谁解除的往往不重要，重要的是「现在能做了」。
+    其他义项（别混）：① be lifted from sth = 原样照搬过来（this section was lifted from the old design doc）；② a 3% lift in conversion —— 名词 lift = 指标的提升；③ do the heavy lifting = 干最费力的那部分活。
+  source: Claude Code · 公司常见用语
+  added: "2026-11-18"
 - term: port sth over to …
   pos: v.
   kind: phrase
