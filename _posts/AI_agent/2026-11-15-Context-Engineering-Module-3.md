@@ -76,6 +76,8 @@ flowchart LR
 里面有过时、冲突、重复的信息——正是 Module 1 讲的那些失败模式。
 模型每一轮都要花很多推理去重新理解发生了什么，而且任务越往后越难。
 
+![原样追加的上下文：过时、重复、冲突、太长](../../assets/images/context-management-intro/01-pruning-tool-outputs.png)
+
 ### 怎么整理
 
 | 问题 | 做法 | 名字 |
@@ -87,6 +89,8 @@ flowchart LR
 
 删细节时要保证剩下的上下文仍然知道：**做过什么、改了什么、测试结果如何、还有什么没解决**。
 细节存到别处的，留一个引用。
+
+![用摘要替换历史](../../assets/images/context-management-intro/02-compaction-summary.png)
 
 ### 要点
 - 这些操作是你**在 harness 里做的设计选择**。
@@ -117,6 +121,10 @@ flowchart LR
 这个人**协调过一个研究小组、合编过一本 2018 年的 Routledge 书、2020 年前召集过一个 panel、
 博士论文研究一位英国作家**——他是谁？
 
+![Research agent 与 BrowseComp-Plus](../../assets/images/research-agent-example/01-browsecomp-plus.png)
+
+![根据线索认出这个人](../../assets/images/research-agent-example/02-identify-the-scholar.png)
+
 ### 上下文是怎么变乱的
 - 第一次搜「研究小组的协调人」，返回 5 篇文档，每篇的 doc ID、匹配分数、全文都进上下文。
 - 基于这些再搜下一轮，新文档和 metadata 继续追加。
@@ -125,6 +133,8 @@ flowchart LR
   - 很多文档**被检索了不止一次**——重复；
   - 每篇都是**全文**放进来——太长，中间的信息不好用，agent 容易失焦；
   - 走错那条路上的文档**和问题无关**。
+
+![重复检索到的文档](../../assets/images/research-agent-example/03-duplicate-documents.png)
 
 ### 改进思路
 - **去重**：用 hook 把 tool 输出里的 doc ID 和已检索列表比对，已在上下文里的不再加。
@@ -137,6 +147,8 @@ flowchart LR
   但另一步需要的是它的**另一部分**，就再也拿不到了。
 - 压缩时要想清楚会丢多少信息，尤其是**对摘要再做摘要**。
 
+![去重和抽取](../../assets/images/research-agent-example/04-dedup-and-extraction.png)
+
 <a id="m3-zh-03"></a>
 
 ## 03 Pruning
@@ -145,6 +157,8 @@ flowchart LR
 剪枝类技术都**不改写文本**，只是按原样裁剪或删除，让上下文尽量相关、尽量短。
 有的发生在信息进入上下文**之前**（一开始就少占空间），
 有的发生在**之后**（缩短整体长度）。
+
+![管理上下文的几种操作](../../assets/images/pruning/01-operations-overview.png)
 
 ### 去重 Deduplication
 长任务里，重复检索到的文档如果都往里加，会积累大量重复信息。
@@ -161,6 +175,8 @@ flowchart LR
 
 **告诉 agent**：被当成重复丢掉的来源，也要让 agent 知道「这篇是重复的所以没加」。
 否则它可能以为搜索结果变少甚至没结果，影响后面要不要再搜的判断。
+
+![去重并留下记录](../../assets/images/pruning/02-deduplication.png)
 
 ### 抽取 Extraction
 更进一步：按**句子或段落**评估和任务的相关性，只把最相关的部分放进上下文。
@@ -185,6 +201,10 @@ flowchart LR
 它之前是为了**别的任务**以抽取形式加进来的。
 在 doc ID 之外再记录**行号**之类的 metadata，可以核对实际文本是否真的重复。
 
+![只抽取相关句子](../../assets/images/pruning/03-extraction.png)
+
+![去重和抽取实现为 tool 调用后的 hook](../../assets/images/pruning/04-hooks-after-tool-call.png)
+
 ### 截断 Truncation
 就算去重、抽取都做好了，长任务的上下文还是会一直变长，最终出现 context rot。
 到某个触发点（比如窗口用量到某个百分比）就要删信息。
@@ -197,6 +217,8 @@ flowchart LR
   它在决定下一步时有用，决定做完后就只占空间。
 
 判断标准：**这段信息只在某一刻有用，还是整个任务期间都有用？**只在某一刻有用的，适合截掉。
+
+![截断](../../assets/images/pruning/05-truncation.png)
 
 截断仍然有风险。有时更好的做法是换一种表示：用一份保留信息、但短得多的摘要替换历史——
 这就是下一节的压缩。
@@ -223,6 +245,8 @@ flowchart LR
 
 要设计的就两件事：**摘要怎么写**，**什么条件下触发**。
 
+![压缩摘要替换历史](../../assets/images/compaction/01-compaction-summary.png)
+
 ### 摘要怎么写：一次交接
 各家 harness 的压缩 prompt 有共同点：看已经发生的事，写一份保留关键细节、
 能让任务继续下去的摘要。
@@ -241,12 +265,20 @@ flowchart LR
   也可以用 Pydantic schema 强制输出结构化数据（lab 里有例子）。
 - 最重要的是**明确标出这是之前发生的事的摘要**。
 
+![OpenAI Codex 的压缩 prompt](../../assets/images/compaction/02-codex-prompt.png)
+
+![Claude Code 的压缩 prompt](../../assets/images/compaction/03-claude-code-prompt.png)
+
 ### 什么时候触发
 
 | 方式 | 怎么做 | 特点 |
 |---|---|---|
 | Hook（多数 harness） | 每次调模型前检查上下文长度，超过阈值就先压缩历史 | 想让窗口保持在 75% 以下，可以设 75% 或更低（如 65%）留余量 |
 | Tool | 把压缩做成 agent 能调用的工具，由 agent 决定何时压缩 | 更 task-aware：比如规划长任务时，在开始前主动压缩，保证上下文够用 |
+
+![按上下文用量触发](../../assets/images/compaction/04-trigger-threshold.png)
+
+![把压缩做成 tool](../../assets/images/compaction/05-compaction-as-tool.png)
 
 <a id="m3-zh-05"></a>
 
@@ -270,6 +302,8 @@ flowchart LR
 
 端到端 eval 告诉你整体变好还是变差，但看不出**每个 hook 各自**表现如何，这要靠组件 eval。
 
+![读 agent trace](../../assets/images/evaluating-context-management/01-read-agent-traces.png)
+
 ### 组件 eval
 
 | 操作 | 怎么评 | 常见失败 |
@@ -285,11 +319,19 @@ flowchart LR
 压缩的事实清单，在找学者的例子里是：目前的候选人、已确认的线索、放弃了的路径、下一步。
 早期可以人工核对，之后可以用 LLM as a judge 数事实，输出「必需事实进入摘要的比例」。
 
+![抽取的 recall](../../assets/images/evaluating-context-management/02-extraction-recall.png)
+
+![去重的假阳性](../../assets/images/evaluating-context-management/03-dedup-false-positives.png)
+
+![检查关键事实是否保留](../../assets/images/evaluating-context-management/04-key-facts-preserved.png)
+
 ### 根据 eval 迭代
 - 候选人名字总是丢 → 改压缩 prompt，要求保留名字。
 - 放弃的搜索路径总是丢 → 也是 prompt 问题，写明必须提到放弃或失败的策略。
 - 第一次压缩没问题，第二、三次越来越差 → **summary-of-summaries drift**。
   可以降低压缩频率，或者压缩原始历史而不是上一份摘要。
+
+![多次压缩后的信息漂移](../../assets/images/evaluating-context-management/05-summary-drift.png)
 
 ### 局限
 更好的抽取 prompt、更明确的保留指令能让这些操作**少丢一点**，但做不到不丢，
@@ -306,6 +348,8 @@ prompt 调得再好也找不回来。这引出下一节的 scratchpad。
 **Scratchpad** 是 agent（或 harness 代它）可以写下东西、之后再读回来的地方。
 它可以很简单：磁盘上的一个文本文件，或者 agent 代码里的一个 dict / list。
 关键是它**在上下文窗口之外，不占 token**；需要时 agent 用工具取回来放进上下文。
+
+![有损 vs 无损操作](../../assets/images/scratchpads/01-lossy-vs-lossless.png)
 
 ### 抽取 + scratchpad
 原来的抽取 hook 只把相关句子放进上下文，其余部分丢掉，
@@ -327,6 +371,8 @@ sequenceDiagram
 这解决了上一节去重和抽取的冲突：被挡掉的文档里有后来需要的段落，也不再是失败，
 因为原文还在。抽取也可以**更激进**，因为丢掉的句子总能找回来。
 
+![全文存到 scratchpad](../../assets/images/scratchpads/02-full-text-stored.png)
+
 ### Task list：存 agent 自己的工作
 同样的思路也适用于 agent 自己的工作，最常见的是 task list：
 - 开始多步任务时写下计划——对 research agent 来说，是要确认的线索、打算跑的搜索和顺序。
@@ -335,6 +381,8 @@ sequenceDiagram
 
 它会变成 agent 工作的历史记录，可以任意长，因为不在上下文里。
 它**扛得住剪枝和压缩**，而且是 agent 在它认为重要的时刻亲手写下、实时更新的。
+
+![Scratchpad 存查询计划](../../assets/images/scratchpads/03-query-plan.png)
 
 ### 三个注意点
 1. **agent 要知道 scratchpad 里有什么**：每次把东西卸到 harness 存储，
@@ -345,6 +393,8 @@ sequenceDiagram
    端到端 eval 上会表现为步数变多。
 3. **scratchpad 也会过时**：agent 写了「当前最佳候选：Laura Rojo Rodriguez」，
    后来找到了指向别人的证据，就必须更新那条记录，否则之后取回时会毒化上下文。
+
+![Scratchpad 的注意点](../../assets/images/scratchpads/04-cautions.png)
 
 ### 要点
 把信息临时或永久写到上下文之外，指向了定义里的最后一项——**right time**：
@@ -499,6 +549,8 @@ repeated information — the failure modes from Module 1. The model has to do a 
 reasoning every turn just to understand what has happened, and it gets harder as the task
 goes on.
 
+![Append-everything context: stale, repeated, conflicting, very long](../../assets/images/context-management-intro/01-pruning-tool-outputs.png)
+
 ### How to Clean It Up
 
 | Problem | What to do | Name |
@@ -511,6 +563,8 @@ goes on.
 When you remove details, the remaining context must still say **what was done, what was
 changed, what the tests showed and what's unsolved**. Where details are stored elsewhere,
 leave a reference.
+
+![Replacing history with a summary](../../assets/images/context-management-intro/02-compaction-summary.png)
 
 ### Takeaways
 - These operations are **design choices you build into the harness**.
@@ -544,6 +598,10 @@ The example question is like a friend who remembers lots of facts about someone 
 their name: this person **coordinated a research group, co-edited a 2018 Routledge book,
 convened a panel before 2020, and has a PhD on an English writer** — who are they?
 
+![Research agent and BrowseComp-Plus](../../assets/images/research-agent-example/01-browsecomp-plus.png)
+
+![Identifying a person from facts](../../assets/images/research-agent-example/02-identify-the-scholar.png)
+
 ### How the Context Gets Messy
 - The first search, for the coordinator of a research group, returns 5 documents; each
   one's doc ID, match score and full text go into context.
@@ -555,6 +613,8 @@ convened a panel before 2020, and has a PhD on an English writer** — who are t
   - every document went in **in full** — too long, the middle gets less useful and the
     agent can lose focus;
   - the documents from the dead-end path are **irrelevant**.
+
+![Documents retrieved more than once](../../assets/images/research-agent-example/03-duplicate-documents.png)
 
 ### Ideas for Improvement
 - **Deduplicate**: a hook compares doc IDs in the tool output against the running list of
@@ -571,6 +631,8 @@ Two things to watch:
 - When compacting, think about how much you lose, especially when **summarizing
   summaries**.
 
+![Deduplication and extraction](../../assets/images/research-agent-example/04-dedup-and-extraction.png)
+
 <a id="m3-en-03"></a>
 
 ## 03 Pruning
@@ -579,6 +641,8 @@ Two things to watch:
 Pruning techniques **don't rewrite text**; they cut or remove it as is, so the context is
 as relevant and as short as possible. Some act **before** information enters the context
 (so it takes less space from the start), others **after** (to shorten the overall length).
+
+![Operations for managing context](../../assets/images/pruning/01-operations-overview.png)
 
 ### Deduplication
 On a long task, adding every re-retrieved document piles up duplicate information.
@@ -597,6 +661,8 @@ the same content arriving from a different source.
 **Tell the agent**: let it know a source was found but left out as a duplicate. Otherwise
 it may read the search as returning fewer or even no results, which skews its later
 decisions about searching again.
+
+![Deduplication with a record of dropped docs](../../assets/images/pruning/02-deduplication.png)
 
 ### Extraction
 One step further: judge the relevance of individual **sentences or passages** to the task
@@ -626,6 +692,10 @@ that's relevant to the current task because it was added earlier, in extracted f
 **a different task**. Storing metadata such as **line numbers** alongside the doc ID lets
 you check whether the actual text is really a duplicate.
 
+![Extracting only the relevant sentence](../../assets/images/pruning/03-extraction.png)
+
+![Deduplication and extraction as post-tool hooks](../../assets/images/pruning/04-hooks-after-tool-call.png)
+
 ### Truncation
 Even with careful deduplication and extraction, the context keeps growing on a long task
 and eventually rots. At some trigger — say a percentage of the window used — you cut
@@ -645,6 +715,8 @@ moment, it's a good candidate to cut.
 
 Truncation is still risky. Sometimes it's better to change the representation: replace the
 history with a summary that keeps the information but is much shorter — compaction, next.
+
+![Truncation](../../assets/images/pruning/05-truncation.png)
 
 <a id="m3-en-04"></a>
 
@@ -672,6 +744,8 @@ on to understand what came before.
 
 That leaves two design questions: **how to summarize** and **when to trigger it**.
 
+![A compaction summary replaces the history](../../assets/images/compaction/01-compaction-summary.png)
+
 ### How to Summarize: A Handoff
 Compaction prompts across harnesses have something in common: look at what has happened
 and produce a summary that keeps the key details so the task can continue.
@@ -694,12 +768,20 @@ When you put the summary back into context, keep it well formatted:
   lab).
 - Most importantly, **make it explicit that this is a summary of what happened before**.
 
+![OpenAI Codex compaction prompt](../../assets/images/compaction/02-codex-prompt.png)
+
+![Claude Code compaction prompt](../../assets/images/compaction/03-claude-code-prompt.png)
+
 ### When to Trigger It
 
 | Option | How | Notes |
 |---|---|---|
 | Hook (most harnesses) | Check context length before every model call; if over the threshold, compact the history first | To stay under 75% full, trigger at 75% or lower (e.g. 65%) for a buffer |
 | Tool | Expose compaction as a tool the agent can call when it decides to | More task-aware: e.g. an agent planning a long task compacts before starting so it has room |
+
+![Triggering on context usage](../../assets/images/compaction/04-trigger-threshold.png)
+
+![Compaction as a tool](../../assets/images/compaction/05-compaction-as-tool.png)
 
 <a id="m3-en-05"></a>
 
@@ -727,6 +809,8 @@ errors you've spotted.
 End-to-end evals say whether the system got better or worse, but not how **each hook**
 performs. That needs component evals.
 
+![Read agent traces](../../assets/images/evaluating-context-management/01-read-agent-traces.png)
+
 ### Component Evals
 
 | Operation | How to evaluate | Common failures |
@@ -744,12 +828,20 @@ For the scholar task, the compaction fact list is: candidates so far, confirmed 
 abandoned paths and the next step. Check by hand at first; later an LLM judge can count
 the facts and score the fraction of required facts that made it into the summary.
 
+![Extraction recall](../../assets/images/evaluating-context-management/02-extraction-recall.png)
+
+![Deduplication false positives](../../assets/images/evaluating-context-management/03-dedup-false-positives.png)
+
+![Checking key facts are preserved](../../assets/images/evaluating-context-management/04-key-facts-preserved.png)
+
 ### Iterate on What the Evals Show
 - Candidate names keep dropping out → tell the compaction prompt to preserve names.
 - Abandoned search paths keep dropping out → also a prompt fix: say failed or abandoned
   strategies must be mentioned.
 - The first summary is fine but the second and third degrade → **summary-of-summaries
   drift**. Compact less often, or compact the raw history instead of the previous summary.
+
+![Compaction is lossy: summary-of-summaries drift](../../assets/images/evaluating-context-management/05-summary-drift.png)
 
 ### The Limit
 Better extraction prompts and more explicit preservation instructions make these
@@ -770,6 +862,8 @@ down and reads them back later. It can be very simple — a text file on disk, o
 list inside the agent's code. What matters is that it's **outside the context window, so
 it costs no tokens**; when the agent needs something, it uses a tool to pull it back into
 context.
+
+![Lossy versus lossless operations](../../assets/images/scratchpads/01-lossy-vs-lossless.png)
 
 ### Extraction + Scratchpad
 The original extraction hook passes only the relevant sentences into context and discards
@@ -795,6 +889,8 @@ still there. You can also extract **more aggressively**, since a dropped sentenc
 always
 recoverable.
 
+![Full text stored in the scratchpad](../../assets/images/scratchpads/02-full-text-stored.png)
+
 ### Task Lists: Storing the Agent's Own Work
 The same idea applies to the agent's own work. The most common example is a task list:
 - When starting a multi-step problem, the agent writes a plan — for the research agent,
@@ -805,6 +901,8 @@ The same idea applies to the agent's own work. The most common example is a task
 It becomes a history of what the agent has done and can grow as long as you like, since
 it isn't in context. It **survives pruning and compaction**, and the agent writes and
 updates it as the work happens, at the moments it decides matter.
+
+![Storing the query plan in a scratchpad](../../assets/images/scratchpads/03-query-plan.png)
 
 ### Three Cautions
 1. **The agent must know what's in the scratchpad**: whenever something is offloaded,
@@ -817,6 +915,8 @@ updates it as the work happens, at the moments it decides matter.
 3. **Scratchpads go stale too**: if the agent writes "current best candidate: Laura Rojo
    Rodriguez" and then finds evidence for someone else, it has to update that note, or the
    note can poison a later turn when retrieved.
+
+![Scratchpad cautions](../../assets/images/scratchpads/04-cautions.png)
 
 ### Takeaways
 Writing information, temporarily or permanently, outside the context window points to the
