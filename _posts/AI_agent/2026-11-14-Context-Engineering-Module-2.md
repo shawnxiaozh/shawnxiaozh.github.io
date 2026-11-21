@@ -117,6 +117,10 @@ flowchart TB
   重复多次直到证据足够，还能针对不同信息选更合适的搜索工具。
   最终结果是 agent 拿到质量更高的信息，也就是 **right information**。
 
+![RAG 的局限](../../assets/images/agentic-search/01-rag-limits.png)
+
+![Agentic search 相比 RAG 的优势](../../assets/images/agentic-search/02-agentic-search-vs-rag.png)
+
 ### 对 context engineering 的影响
 - **好处：更好的上下文。** 工具和数据源多样，找到真正需要的信息的概率更大；
   可以一直搜到补齐知识缺口为止。
@@ -154,6 +158,8 @@ flowchart LR
 
 每个工具只搜一个数据源；工具的细节在后面两节展开。
 
+![Coding agent 的结构](../../assets/images/example-coding-agent/01-coding-agent-setup.png)
+
 ### 排查过程
 
 ```mermaid
@@ -183,6 +189,8 @@ sequenceDiagram
    Agent 自己把「相似」定义为 category 和 urgency 相同、但 escalated 标记不同。
 5. 返回一对工单：都是 shipping、urgency 都是 high，一个升级了，一个没有。
    这足以定位根因——**代码没有处理 order ID 为空的工单的升级**。
+
+![跨数据源组合信息](../../assets/images/example-coding-agent/02-combining-data-sources.png)
 
 ### 要点
 - 这就是 agentic search：agent 决定需要什么信息，用不同工具搜多轮，
@@ -217,6 +225,8 @@ flowchart TB
     M --> M1["embedding 向量 + 相似度"]
     H --> H1["RRF 融合排名"]
 ```
+
+![三类搜索方法](../../assets/images/search-strategies/01-search-methods.png)
 
 ### Lexical search
 **精确匹配**：按关键词匹配文档或 chunk，结果只有是 / 否，没有中间状态。
@@ -256,6 +266,8 @@ embedding 模型把 query 和每篇文档（或 chunk）都转成高维向量，
 每种方法各出一个排名列表，越靠前的文档权重越大、越靠后越小，
 把各列表的贡献加起来得到一个融合排名，再取 top-k（比如前 5 或前 10）。
 
+![Hybrid search 与 RRF](../../assets/images/search-strategies/02-hybrid-rrf.png)
+
 ### 什么时候用哪种
 
 | 你在找什么 | 用什么 | 代价 / 注意 |
@@ -264,6 +276,8 @@ embedding 模型把 query 和每篇文档（或 chunk）都转成高维向量，
 | 包含多个相关词的文档，匹配有强有弱 | 排序 lexical（BM25） | 同义不同词时失效 |
 | 一个想法或概念，原文可能换了说法 | Semantic | embedding 成本、要切块、精确细节匹配弱 |
 | 既在乎精确词又在乎含义 | Hybrid（RRF） | 多跑一种检索 |
+
+![什么时候用哪种搜索](../../assets/images/search-strategies/03-when-to-use.png)
 
 这是人的直觉——agent 怎么知道该这么选？下一节把这些策略落成工具：
 [Implementing Search Strategies](#m2-zh-04)。
@@ -286,6 +300,8 @@ embedding 模型把 query 和每篇文档（或 chunk）都转成高维向量，
 lab 里工具已经搭好（用了 Chroma 的开源工具准备 semantic 和 lexical 搜索的数据集），
 重点放在更重要的事上：**把工具接进 agent，并把它们描述清楚**，
 让 agent 知道工具做什么、能访问什么数据、什么时候用。
+
+![不同数据源的搜索方法](../../assets/images/implementing-search-strategies/01-data-sources-and-methods.png)
 
 ### Tool description 要回答的三个问题
 Agent 对数据的了解可以放在 system prompt 里，也可以放在工具描述里。
@@ -312,6 +328,8 @@ flowchart LR
 「最适合一般性探索」是**上下文的危险点**：一般性探索几乎涵盖一切，
 模型没法判断它是不是对的工具，很可能在不该用的场合也用它。
 
+![坏描述 vs 好描述](../../assets/images/implementing-search-strategies/02-weak-vs-strong-description.png)
+
 ### 怎么写好 tool description
 1. **清楚说明工具做什么**，具体到 agent 能认出它就是当前要用的。
    搜索工具要写明能访问**哪些文档**、用**什么检索方法**。
@@ -323,6 +341,8 @@ flowchart LR
 6. **能力重叠的工具**，说明替代选项，帮 agent 区分。
 
 这些是通用准则；也可以参考所用模型厂商关于 tool description 的具体指南。
+
+![Tool definition 最佳实践](../../assets/images/implementing-search-strategies/03-best-practices.png)
 
 ### 要点
 - 工具是预先搭好的，context engineering 的活是**把它们描述清楚**。
@@ -345,6 +365,8 @@ flowchart LR
 其中大约**四分之一**是工具描述。而很多工具和当前任务无关——
 coding agent 在用 regex 搜日志时，不需要知道怎么生成 PDF。
 
+![工具定义占满上下文](../../assets/images/tool-registries/01-tool-definitions-fill-context.png)
+
 ### 解法：只在需要时加载工具描述
 **Tool registry** 本质上是一个**用来搜工具的搜索工具**，由两部分组成：
 1. 可搜索的工具清单，通常是一个存工具描述的 vector store；
@@ -365,6 +387,8 @@ sequenceDiagram
 
 模型能发现并调用 harness 里的任何工具，但不用在消息历史里一直带着所有工具定义。
 
+![Tool registry 按需加载](../../assets/images/tool-registries/02-just-in-time-loading.png)
+
 ### 收益与取舍
 
 | | |
@@ -374,6 +398,8 @@ sequenceDiagram
 | 代价 | harness 更复杂——相当于又多了一个数据源 |
 | 适用 | 工具多、而且不是每个都常用 |
 | 不适用 | 工具少，或几乎每个任务都要用到大部分工具——直接放 system prompt 更好 |
+
+![什么时候用 tool registry](../../assets/images/tool-registries/03-when-to-use.png)
 
 ### 要点
 - 工具描述是每次调用都带的固定开销，工具一多就会挤占上下文、干扰选择。
@@ -419,6 +445,10 @@ flowchart TB
   给一个带建议参数的调用示例也很有用，尤其是模型训练时没见过的自定义工具。
 - **调用都对，数据有问题**：见下文。
 
+![问题出在搜索的哪一步](../../assets/images/evaluating-agentic-search/01-where-issue-occurs.png)
+
+![问题原因与修法](../../assets/images/evaluating-agentic-search/02-why-issue-occurs.png)
+
 ### 改之前，先建一个小 eval
 在改工具描述之前，先建一个小 eval 来衡量系统表现，好量化改动的影响。
 不必复杂，从零用 Python 写或用现成的 eval 方案都行。关键：**一次只改一处**，
@@ -442,6 +472,8 @@ flowchart TB
 这时要看**检索到的数据**。回到 `created_at` 的例子：trace 显示 agent 取到了正确的
 model class，但这个 class **在中间被切断了**；目标字段落在另一个 chunk 里，
 而搜索结果被其他得分更高的 chunk 占满，agent 找不到它，也就没有回答所需的上下文。
+
+![问题出在数据准备](../../assets/images/evaluating-agentic-search/03-data-preparation-stage.png)
 
 同样，先在更多 trace 里看这种情况有多常见，再建 eval 衡量改进。
 这个例子要看数据是怎么切块的、有没有更好的切法。
@@ -496,6 +528,8 @@ flowchart TB
 直到每块都在字符上限内，但边界是**已知的代码边界**。
 Parser 还能给出每个结构的起止位置等源码信息——这就是 metadata。
 
+![按字符切 vs 按 AST 解析](../../assets/images/data-preparation/01-parsing-code.png)
+
 ### Metadata
 Chunk 要小，检索才精准、不夹杂干扰信息；但太小就不知道它在文件里、在文件之间的位置了。
 **文件路径、行号**这类 metadata 能补上这一点。上一节 `created_at` 的例子说明，
@@ -508,6 +542,8 @@ Chunk 要小，检索才精准、不夹杂干扰信息；但太小就不知道�
   也可以写进 chunk 文本里（常见做法是 front matter）。
 - **增强小 chunk**：除了直接重叠，还可以给 chunk 加上前一块、后一块乃至整个文件的
   简短摘要，让它携带周围的信息，内容更充分，也更容易被相关 query 检索到。
+
+![Metadata 标注](../../assets/images/data-preparation/02-metadata-labelling.png)
 
 ### 用 Precision@k 和 Recall@k 衡量
 **建评估集**：先看数据，挑出能代表用户真实用法的任务，尤其是常见又重要的。
@@ -547,6 +583,8 @@ flowchart LR
 Precision 和 Recall 之间有取舍，看场景决定更看重哪个。
 要做出有依据的决定，关键还是那个习惯：
 **找错误 → 建 eval 衡量参考案例 → 用 eval 结果驱动改动**。
+
+![Precision / Recall 低时怎么调](../../assets/images/data-preparation/03-precision-recall-fixes.png)
 
 下一节：[Guest Speaker: Drew Breunig (Part 2)](#m2-zh-08)，
 聊怎么在 context engineering 中处理海量数据。
@@ -744,6 +782,10 @@ flowchart TB
   and repeats until it has enough evidence — using whichever tools suit the information
   it's after. The result is higher-quality information: **the right information**.
 
+![Limitations of RAG](../../assets/images/agentic-search/01-rag-limits.png)
+
+![Agentic search advantages over RAG](../../assets/images/agentic-search/02-agentic-search-vs-rag.png)
+
 ### Implications for Context Engineering
 - **Upside: better context.** More tools and data sources raise the odds of finding what
   the task really needs, and the agent can keep searching to fill knowledge gaps.
@@ -784,6 +826,8 @@ flowchart LR
 
 Each tool searches one data source; the next two videos cover the tools in detail.
 
+![Coding agent setup](../../assets/images/example-coding-agent/01-coding-agent-setup.png)
+
 ### How the Investigation Unfolds
 
 ```mermaid
@@ -816,6 +860,8 @@ sequenceDiagram
    urgency, different escalated flag.
 5. Back comes a pair of tickets — both shipping, both high urgency, only one escalated.
    That's the root cause: **the code doesn't escalate tickets with a blank order ID**.
+
+![Combining information across data sources](../../assets/images/example-coding-agent/02-combining-data-sources.png)
 
 ### Takeaways
 - This is agentic search: the agent decides what it needs, searches over several turns
@@ -851,6 +897,8 @@ flowchart TB
     M --> M1["Embedding vectors + similarity"]
     H --> H1["RRF rank fusion"]
 ```
+
+![Searching information with computers](../../assets/images/search-strategies/01-search-methods.png)
 
 ### Lexical Search
 **Exact match**: match documents or chunks by keyword; it's yes or no, nothing between.
@@ -894,6 +942,8 @@ A common method is **reciprocal rank fusion (RRF)**: each method produces a rank
 documents near the top of each list get more weight, and the contributions are summed
 into one fused ranking, from which you take the top-k (say 5 or 10).
 
+![Hybrid search with RRF](../../assets/images/search-strategies/02-hybrid-rrf.png)
+
 ### When to Use Which
 
 | You're looking for | Use | Cost / caveat |
@@ -902,6 +952,8 @@ into one fused ranking, from which you take the top-k (say 5 or 10).
 | Documents with several relevant terms, some matching more strongly | Ranked lexical (BM25) | Fails on synonyms |
 | An idea or concept the source may phrase differently | Semantic | Embedding cost, chunking, weaker on exact details |
 | Both exact terms and meaning | Hybrid (RRF) | Runs more than one retriever |
+
+![When to use each search strategy](../../assets/images/search-strategies/03-when-to-use.png)
 
 That's human intuition — how does an agent know to do this? Next, the strategies become
 tools: [Implementing Search Strategies](#m2-en-04).
@@ -925,6 +977,8 @@ tools up for you (using open-source Chroma tooling to prepare collections for se
 lexical search). The focus is the part that matters more: **integrating the tools into the
 agent and describing them** so it knows what each does, what data it reaches, and when to
 use it.
+
+![Search methods for different data sources](../../assets/images/implementing-search-strategies/01-data-sources-and-methods.png)
 
 ### Three Questions a Tool Description Answers
 What the agent knows about its data can live in the system prompt or in tool
@@ -953,6 +1007,8 @@ flowchart LR
 covers almost everything, so the model can't tell whether it's the right tool and may use
 it far more than it should.
 
+![Weak vs strong tool description](../../assets/images/implementing-search-strategies/02-weak-vs-strong-description.png)
+
 ### Writing a Good Tool Description
 1. **A clear statement of what it does**, specific enough for the agent to recognize it
    as the right tool. For search: which **corpus** it reaches and which **retrieval
@@ -967,6 +1023,8 @@ it far more than it should.
 
 These are broad guidelines; frontier model providers also publish tool-description
 guidance for their models.
+
+![Best practices for tool definitions](../../assets/images/implementing-search-strategies/03-best-practices.png)
 
 ### Takeaways
 - The tools are prebuilt; the context engineering work is **describing them well**.
@@ -991,6 +1049,8 @@ start, roughly **a quarter** of it tool descriptions. Many of those tools are ir
 to the task at hand — a coding agent searching logs with regex doesn't need to know how
 to create a PDF.
 
+![Tool definitions can fill the context window](../../assets/images/tool-registries/01-tool-definitions-fill-context.png)
+
 ### The Fix: Load Tool Descriptions Only When Needed
 A **tool registry** is basically **a search tool for searching tools**. Two parts:
 1. A searchable list of available tools, commonly a vector store of tool descriptions;
@@ -1013,6 +1073,8 @@ sequenceDiagram
 The model can discover and call any tool in the harness without carrying every tool
 definition in its message history.
 
+![Tool registries load definitions just in time](../../assets/images/tool-registries/02-just-in-time-loading.png)
+
 ### Benefits and Trade-offs
 
 | | |
@@ -1022,6 +1084,8 @@ definition in its message history.
 | Cost | A more complex harness — effectively another data source |
 | Good fit | Many tools, not all used often |
 | Poor fit | Few tools, or most tools used on most tasks — keep them in the system prompt |
+
+![When to use tool registries](../../assets/images/tool-registries/03-when-to-use.png)
 
 ### Takeaways
 - Tool descriptions are a fixed per-call cost; with many tools they crowd the context and
@@ -1071,6 +1135,10 @@ flowchart TB
   never saw in training.
 - **Calls are fine, data is wrong**: see below.
 
+![Where does the issue occur](../../assets/images/evaluating-agentic-search/01-where-issue-occurs.png)
+
+![Why does the issue occur](../../assets/images/evaluating-agentic-search/02-why-issue-occurs.png)
+
 ### Build a Small Eval Before Changing Anything
 Before editing tool descriptions, build a small eval so you can quantify each change. It
 needn't be complicated — plain Python or an off-the-shelf eval tool both work. The key:
@@ -1096,6 +1164,8 @@ Then look at **the data it retrieved**. In the `created_at` example, the trace s
 agent found the right model class, but the class **was cut off mid-way**. The field was
 in another chunk that never surfaced, because higher-scoring chunks filled the results —
 so the agent lacked the context to answer.
+
+![The issue is in data preparation](../../assets/images/evaluating-agentic-search/03-data-preparation-stage.png)
 
 Again: check other traces for how often it happens, then build an eval to measure fixes.
 Here, look at how the data was chunked and whether there's a better way. Other retrieval
@@ -1156,6 +1226,8 @@ recursive splitting, chunking moves from larger constructs to smaller ones until
 fits the limit, but now along **known code boundaries**. A parser also exposes source
 information like each construct's start and end position — metadata.
 
+![Chunking by character limit vs parsing with AST](../../assets/images/data-preparation/01-parsing-code.png)
+
 ### Metadata
 Small chunks keep retrieval targeted and free of distraction, but too small and you lose
 where a chunk sits within or across files. Metadata like **file path and line number**
@@ -1170,6 +1242,8 @@ it.
 - **Augmenting small chunks**: beyond overlap, add a short summary of the previous chunk,
   the next chunk, or the whole file, so the chunk carries its surroundings — more
   informative and easier to retrieve for a relevant query.
+
+![Metadata labelling](../../assets/images/data-preparation/02-metadata-labelling.png)
 
 ### Measuring with Precision@k and Recall@k
 **Build an evaluation set**: look at the data and pick tasks representative of real use,
@@ -1212,6 +1286,8 @@ flowchart LR
 Precision and recall trade off, and the situation decides which matters more. To decide
 with evidence, keep the habit: **find errors → build evals on reference cases → let eval
 results drive changes**.
+
+![Fixing low precision and recall](../../assets/images/data-preparation/03-precision-recall-fixes.png)
 
 Next: [Guest Speaker: Drew Breunig (Part 2)](#m2-en-08) on handling huge
 amounts of data in context engineering.
