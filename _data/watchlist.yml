@@ -1,13 +1,12 @@
-# 待看清单：视频 / 文章。/todo/ 和 /done/ 两个页面都从这里读。
+# 待看清单：视频 / 文章 / 书。/todo/ 和 /done/ 两个页面都从这里读。
 # 看完了：把 status 改成 done，填上 done_on，下次构建它就移到 /done/。
 #
 # 字段：
 #   title      标题
-#   type       video | article
-#   url        链接
+#   type       video | article | book
+#   url        链接（book 可留空）
 #   source     频道 / 作者 / 网站（可选）
 #   added      加入日期 "YYYY-MM-DD"
-#   available  还没上线时填上线日期 "YYYY-MM-DD"（可选；已上线就留空）
 #   status     todo | done
 #   done_on    看完日期 "YYYY-MM-DD"（status: done 时填）
 #   note       为什么要看 / 看完的一句话感想（可选）
@@ -18,4 +17,70 @@
   url: https://www.youtube.com/watch?v=O_zcc6Xl12g
   source: AI Engineer
   added: "2026-11-17"
+  status: done
+  done_on: "2026-12-10"
+
+- title: "金字塔原理（The Minto Pyramid Principle）"
+  type: book
+  source: Barbara Minto
+  added: "2026-12-10"
   status: todo
+  note: "结论先行、以上统下、归类分组、逻辑递进——练写作和汇报的结构"
+
+- title: "人类简史（Sapiens: A Brief History of Humankind）"
+  type: book
+  source: Yuval Noah Harari
+  added: "2026-12-11"
+  status: todo
+  note: "认知革命、农业革命、科学革命——人类靠虚构的故事大规模协作"
+
+- title: "枪炮、病菌与钢铁（Guns, Germs, and Steel）"
+  type: book
+  source: Jared Diamond
+  added: "2026-12-11"
+  status: todo
+  note: "各大洲发展不平衡的根源在地理和环境，而不是人种"
+
+- title: "自私的基因（The Selfish Gene）"
+  type: book
+  source: Richard Dawkins
+  added: "2026-12-11"
+  status: todo
+  note: "从基因的视角看进化；利他行为也能从中解释，还提出了 meme 的概念"
+
+- title: "失控（Out of Control）"
+  type: book
+  source: Kevin Kelly
+  added: "2026-12-11"
+  status: todo
+  note: "去中心化系统、涌现、群体智能——放到 multi-agent 的语境下重读很有意思"
+
+- title: "通往奴役之路（The Road to Serfdom）"
+  type: book
+  source: Friedrich Hayek
+  added: "2026-12-11"
+  status: todo
+  note: "中央计划为什么会一步步侵蚀个人自由；分散的知识与市场秩序"
+
+- title: "魔鬼经济学（Freakonomics）"
+  type: book
+  source: Steven Levitt & Stephen Dubner
+  added: "2026-12-11"
+  status: todo
+  note: "用激励和数据解释反直觉的社会现象"
+
+- title: "How Anthropic's engineers turn ideas into AI agents"
+  type: article
+  url: https://claude.com/resources/articles/how-anthropics-engineers-turn-ideas-into-ai-agents
+  source: Claude · Abby Sticha
+  added: "2026-12-11"
+  status: todo
+  note: "FDE 团队如何把一个用例从需求、设计、eval 一路推到生产"
+
+- title: "Our PRs doubled every 45 days. Here's how code review kept up."
+  type: article
+  url: https://claude.dev/blog/our-prs-doubled-every-45-days/
+  source: Claude
+  added: "2026-12-11"
+  status: todo
+  note: "agent 写大部分代码后，code review 怎么扩展"

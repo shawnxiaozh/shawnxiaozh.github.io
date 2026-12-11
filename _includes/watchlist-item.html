@@ -5,8 +5,8 @@
 {%- assign item = include.item -%}
 <li>
   <span class="post-meta">{{ include.date }}</span>
-  <span class="watch-type">{% if item.type == "video" %}▶ video{% else %}✎ article{% endif %}</span>
-  <a href="{{ item.url }}">{{ item.title }}</a>
+  <span class="watch-type">{% if item.type == "video" %}▶ video{% elsif item.type == "book" %}📖 book{% else %}✎ article{% endif %}</span>
+  {% if item.url %}<a href="{{ item.url }}">{{ item.title }}</a>{% else %}{{ item.title }}{% endif %}
   {%- if item.source %} <span class="post-meta">· {{ item.source }}</span>{% endif %}
   {%- if item.note %}<br><small>{{ item.note }}</small>{% endif %}
 </li>

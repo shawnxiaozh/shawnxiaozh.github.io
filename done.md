@@ -2,7 +2,7 @@
 layout: page
 title: Done
 permalink: /done/
-description: "Videos and articles I've finished, newest first."
+description: "Videos, articles and books I've finished, newest first."
 ---
 
 {%- assign done = site.data.watchlist | where: "status", "done" | sort: "done_on" | reverse -%}
